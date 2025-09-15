@@ -15,7 +15,7 @@ find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 
-# ==== Backends (Pi 5: sin WiringPi) ====
+# ==== Definiciones para backends (Pi 5 sin WiringPi) ====
 add_compile_definitions(
   USE_WIRINGPI_LIB=0
   USE_GPIOD_LIB=1
@@ -23,7 +23,7 @@ add_compile_definitions(
   USE_SPIDEV_LIB=0
   DEV_I2C=1
   DEV_SPI=0
-  # Descomenta si activaste PWM por software en motor_driver.c
+  # Si activas PWM por SW en motor_driver.c:
   # USE_SW_PWM=1
 )
 
@@ -40,26 +40,30 @@ target_include_directories(motor_hardware
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-# Enlace a libgpiod y pthread (pthread se usa si activas PWM software)
+# Enlaces del backend
 target_link_libraries(motor_hardware gpiod pthread)
-
-# ==== Ejecutable de prueba ====
-#add_executable(test_motor src/test_motor.c)
-#target_link_libraries(test_motor motor_hardware)  # firma plain
 
 # ==== Nodo ROS 2 ====
 add_executable(motor_node src/motor_node.cpp)
-target_link_libraries(motor_node motor_hardware)  # firma plain
+target_link_libraries(motor_node motor_hardware)
 ament_target_dependencies(motor_node rclcpp geometry_msgs std_msgs)
 
 # ==== Instalación ====
-#install(TARGETS motor_hardware test_motor motor_node
-#  ARCHIVE DESTINATION lib
-  #LIBRARY DESTINATION lib
- # RUNTIME DESTINATION lib/${PROJECT_NAME}
-#)
+# Instala la librería (.so)
+install(TARGETS motor_hardware
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+)
+
+# Instala el ejecutable para que funcione `ros2 run actuator_motor motor_node`
+install(TARGETS motor_node
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
+)
+
+# Headers públicos
 install(DIRECTORY include/ DESTINATION include)
 
+# Export para otros paquetes
 ament_export_include_directories(include)
 ament_export_libraries(motor_hardware)
 ament_package()
